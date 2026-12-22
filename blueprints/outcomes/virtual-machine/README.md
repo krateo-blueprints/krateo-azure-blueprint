@@ -27,7 +27,7 @@ Only `allowedCidr` and `size` can be changed later; a new size restarts the mach
 ## What must exist first
 
 - Azure Service Operator, with a `crdPattern` that covers `resources.azure.com/*;network.azure.com/*;compute.azure.com/*`.
-  See [installing controllers](../../../docs/installing-controllers.md).
+  See [installing the operator](../../../docs/installing-controllers.md).
 - An Azure credential, either for the whole operator or as the `aso-credential` Secret in the composition's namespace. It
   must be allowed to create resource groups, networks and machines. See [authentication](../../../docs/authentication.md).
 - Enough quota in the subscription for 2 to 4 vCPU of the Bsv2 family in the region you choose.

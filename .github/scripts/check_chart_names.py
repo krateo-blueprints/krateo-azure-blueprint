@@ -13,6 +13,9 @@ unrelated PR in another repo. Until this check existed the rule was verified by 
 
 THE RULE.
   blueprints/<apigroup>/<kind>/chart/Chart.yaml   ->  name: PREFIX-<apigroup>-<kind>
+  a path in OUTCOME_CHARTS                        ->  its exact name there. An outcome is named for its result,
+                                                      not for an API group, so each one is listed by hand and
+                                                      installer must declare it by name, not by expansion
   anything else                                   ->  must be in OPERATOR_CHARTS with its exact name
 A Chart.yaml at any other path FAILS. It is never skipped: a skip is how this rule rots.
 The name is read from `name:` in Chart.yaml with a YAML parser; it is never inferred from a path (the
@@ -30,6 +33,9 @@ import yaml
 PREFIX = "azure"
 OPERATOR_CHARTS = {
     "operator/krateo-azure-aso/Chart.yaml": "krateo-azure-aso",
+}
+OUTCOME_CHARTS = {
+    "blueprints/outcomes/virtual-machine/chart/Chart.yaml": "azure-virtual-machine",
 }
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
@@ -50,6 +56,8 @@ def find_charts(root):
 
 def expected_for(path):
     """Return the expected chart name for path, or None if the path is not covered."""
+    if path in OUTCOME_CHARTS:
+        return OUTCOME_CHARTS[path]
     parts = path.split("/")
     if len(parts) == 5 and parts[0] == "blueprints" and parts[3] == "chart" and parts[4] == "Chart.yaml":
         return "%s-%s-%s" % (PREFIX, parts[1], parts[2])
@@ -158,6 +166,18 @@ def self_test():
         _write(r, first, "name: something-else\n")
         expect("operator chart with wrong name fails", r,
                ["%s: expected name %r, actual name %r" % (first, OPERATOR_CHARTS[first], "something-else")])
+
+        r = fresh("outcome")
+        listed = sorted(OUTCOME_CHARTS)[0]
+        _write(r, listed, "name: something-else\n")
+        expect("listed outcome with wrong name fails", r,
+               ["%s: expected name %r, actual name %r" % (listed, OUTCOME_CHARTS[listed], "something-else")])
+
+        r = fresh("unlisted")
+        _write(r, "blueprints/outcomes/x/chart/Chart.yaml", "name: %s-x\n" % PREFIX)
+        expect("unlisted outcome fails", r,
+               ["blueprints/outcomes/x/chart/Chart.yaml: expected name %r, actual name %r"
+                % (PREFIX + "-outcomes-x", PREFIX + "-x")])
 
         r = fresh("vendored")
         _write(r, "operator/%s/charts/dep/Chart.yaml" % first.split("/")[1], "name: upstream-dep\n")

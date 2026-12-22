@@ -1,0 +1,5 @@
+# sshPublicKey and allowedCidr have no default on purpose: who can reach the machine is the person's decision.
+# The templates check them, not a root-level `required`, which would bind every Composition.
+region: westeurope
+size: small
+diskGiB: 30

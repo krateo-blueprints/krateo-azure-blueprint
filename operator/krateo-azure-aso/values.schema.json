@@ -5,6 +5,10 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "global": {
+      "type": "object",
+      "description": "Injected by Krateo at install. Not set by hand."
+    },
     "azure-service-operator": {
       "type": "object",
       "additionalProperties": true,
@@ -22,17 +26,13 @@
           "type": "string",
           "description": "Client (application) ID of the operator's identity."
         },
-        "azureClientSecret": {
-          "type": "string",
-          "description": "Client secret. Prefer useWorkloadIdentityAuth, or an externally managed Secret."
-        },
         "useWorkloadIdentityAuth": {
           "type": "boolean",
           "description": "Authenticate as a federated workload identity instead of a client secret."
         },
         "createAzureOperatorSecret": {
           "type": "boolean",
-          "description": "Create aso-controller-settings from the values above."
+          "description": "Create the aso-controller-settings Secret from the values above. Only for workload identity, which needs no client secret. Otherwise create that Secret yourself, in the namespace of this installation, before installing."
         },
         "installCRDs": {
           "type": "boolean",

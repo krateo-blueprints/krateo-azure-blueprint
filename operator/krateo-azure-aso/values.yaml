@@ -7,21 +7,18 @@
 # key is rejected by the apiserver INSIDE the Installer composition's own reconcile, which stalls
 # every other component behind it. Defaults live here instead.
 azure-service-operator:
-  # Credentials for the operator's default identity. Leave empty and supply them through a
-  # pre-existing Secret, or set useWorkloadIdentityAuth when running with a federated identity.
-  # Per-resource credentials are wired on the resource itself via credentialFrom, so these are the
-  # cluster-wide fallback rather than the only way in.
+  # The operator's default identity comes from a Secret named aso-controller-settings, in the namespace
+  # of this installation. Create it before installing, with External Secrets for example. Its keys:
+  # AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, AZURE_CLIENT_ID and AZURE_CLIENT_SECRET.
+  # A client secret is never a value here: it would be readable in the Composition and in the Helm release.
+  createAzureOperatorSecret: false
+
+  # Workload identity needs no client secret. Set both this and createAzureOperatorSecret to true, and
+  # the chart creates the Secret from the three ids below.
+  useWorkloadIdentityAuth: false
   azureTenantID: ""
   azureSubscriptionID: ""
   azureClientID: ""
-  azureClientSecret: ""
-
-  # true when the operator should authenticate as a workload identity instead of a client secret.
-  useWorkloadIdentityAuth: false
-
-  # Create the aso-controller-settings Secret from the values above. Set false when the Secret is
-  # managed outside this chart; the operator then expects it to exist already.
-  createAzureOperatorSecret: true
 
   # ASO installs and manages its resource CRDs itself, which is why this repo ships no -crds chart.
   installCRDs: true

@@ -1,0 +1,3 @@
+{{- if (index .Values "azure-service-operator").azureClientSecret }}
+{{- fail "azureClientSecret is not accepted as a value, because it would be readable in the Composition: put it in the Secret aso-controller-settings, key AZURE_CLIENT_SECRET" }}
+{{- end }}

@@ -10,7 +10,15 @@ Installs [Azure Service Operator](https://azure.github.io/azure-service-operator
 With workload identity you need no Secret of your own: set `useWorkloadIdentityAuth` and `createAzureOperatorSecret` to `true` and enter the three ids.
 
 ## Which resources it can manage
-`crdPattern` selects the Azure resource types to install. The operator installs their definitions itself, so its two pods restart once after the first start.
+Always set `crdPattern`: **left empty, the operator installs no Azure resource type at all** and shows no error. Name the groups you use, separated by semicolons,
+or enter `*` for all of them:
+
+```yaml
+azure-service-operator:
+  crdPattern: "resources.azure.com/*;network.azure.com/*;compute.azure.com/*"
+```
+
+The operator installs their definitions itself, so its two pods restart once after the first start.
 
 ## What stays after you delete it
 - The definitions of the Azure resource types. Deleting them would also delete every object of those types.

@@ -1,6 +1,7 @@
 {{- $n := include "vm.name" . -}}
 {{- $key := required "sshPublicKey is required: enter the public half of your SSH key, for example the content of id_ed25519.pub" .Values.sshPublicKey -}}
-{{- $sizes := dict "small" "Standard_B2ls_v2" "medium" "Standard_B2s_v2" "large" "Standard_B4s_v2" -}}
+{{- /* The Dalsv7 and Dasv7 families: seen to have a quota of 10 vCPU in a new subscription, where the cheaper Bsv2 has 0. They connect disks over NVMe only. */ -}}
+{{- $sizes := dict "small" "Standard_D2als_v7" "medium" "Standard_D2as_v7" "large" "Standard_D4as_v7" -}}
 apiVersion: compute.azure.com/v1api20220301
 kind: VirtualMachine
 metadata:

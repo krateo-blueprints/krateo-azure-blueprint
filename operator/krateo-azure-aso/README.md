@@ -1,6 +1,12 @@
 # Azure Service Operator
 
-Installs [Azure Service Operator](https://azure.github.io/azure-service-operator/), which creates and manages Azure resources from Kubernetes. The Azure blueprints need it. Install it once per cluster.
+Installs [Azure Service Operator](https://azure.github.io/azure-service-operator/), which creates and manages Azure resources from Kubernetes. The Azure blueprints need it.
+
+Install it once per cluster. A second installation is refused, also in another namespace. This command finds the first one:
+
+```sh
+kubectl get deployments --all-namespaces --selector app.kubernetes.io/name=azure-service-operator
+```
 
 ## What must exist first
 - cert-manager.

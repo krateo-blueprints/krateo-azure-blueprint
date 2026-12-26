@@ -1,0 +1,17 @@
+{{- /*
+One operator per cluster. Krateo takes over objects that already exist, so without this check a second installation would take the
+webhooks and cluster roles of the first one, and deleting it would delete them. Any Deployment of the operator counts, wherever it came
+from. Multi-tenant mode has several on purpose: no check. `helm template` sees no cluster: no check.
+*/ -}}
+{{- if not (((index .Values "azure-service-operator").multitenant | default dict).enable) }}
+{{- $me := printf "%s/%s" .Release.Namespace .Release.Name }}
+{{- range (lookup "apps/v1" "Deployment" "" "").items }}
+{{- if eq (index (.metadata.labels | default dict) "app.kubernetes.io/name" | default "") "azure-service-operator" }}
+{{- $a := .metadata.annotations | default dict }}
+{{- $owner := printf "%s/%s" (index $a "meta.helm.sh/release-namespace" | default "unknown") (index $a "meta.helm.sh/release-name" | default "unknown") }}
+{{- if ne $owner $me }}
+{{- fail "Azure Service Operator already runs in this cluster. One is enough for the whole cluster: use that one and delete this installation. Your platform team finds it with: kubectl get deployments --all-namespaces --selector app.kubernetes.io/name=azure-service-operator" }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

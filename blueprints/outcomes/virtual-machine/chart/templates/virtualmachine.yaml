@@ -1,0 +1,51 @@
+{{- $n := include "vm.name" . -}}
+{{- $key := required "sshPublicKey is required: enter the public half of your SSH key, for example the content of id_ed25519.pub" .Values.sshPublicKey -}}
+{{- /* The Dalsv7 and Dasv7 families: seen to have a quota of 10 vCPU in a new subscription, where the cheaper Bsv2 has 0. They connect disks over NVMe only. */ -}}
+{{- $sizes := dict "small" "Standard_D2als_v7" "medium" "Standard_D2as_v7" "large" "Standard_D4as_v7" -}}
+apiVersion: compute.azure.com/v1api20220301
+kind: VirtualMachine
+metadata:
+  {{- include "vm.meta" . | nindent 2 }}
+spec:
+  owner:
+    name: {{ $n }}
+  location: {{ .Values.region }}
+  hardwareProfile:
+    vmSize: {{ get $sizes .Values.size }}
+  storageProfile:
+    # Canonical's Ubuntu 24.04 LTS, Generation 2. Azure picks the current image when the machine is created.
+    imageReference:
+      publisher: Canonical
+      offer: ubuntu-24_04-lts
+      sku: server
+      version: latest
+    # Azure encrypts every managed disk at rest with its own keys; there is nothing to switch on.
+    osDisk:
+      createOption: FromImage
+      deleteOption: Delete
+      caching: ReadWrite
+      diskSizeGB: {{ int .Values.diskGiB }}
+      managedDisk:
+        storageAccountType: StandardSSD_LRS
+  securityProfile:
+    securityType: TrustedLaunch
+    uefiSettings:
+      secureBootEnabled: true
+      vTpmEnabled: true
+  osProfile:
+    computerName: {{ $n }}
+    adminUsername: azureuser
+    linuxConfiguration:
+      disablePasswordAuthentication: true
+      ssh:
+        publicKeys:
+          - path: /home/azureuser/.ssh/authorized_keys
+            keyData: {{ $key | quote }}
+  networkProfile:
+    networkInterfaces:
+      - primary: true
+        reference:
+          group: network.azure.com
+          kind: NetworkInterface
+          name: {{ $n }}
+  {{- include "vm.tags" . | nindent 2 }}

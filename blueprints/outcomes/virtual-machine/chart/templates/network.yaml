@@ -1,0 +1,103 @@
+{{- $n := include "vm.name" . -}}
+{{- $cidr := required "allowedCidr is required: enter the public IPv4 range that may connect over SSH, such as 203.0.113.7/32" .Values.allowedCidr -}}
+apiVersion: resources.azure.com/v1api20200601
+kind: ResourceGroup
+metadata:
+  {{- include "vm.meta" . | nindent 2 }}
+spec:
+  azureName: {{ include "vm.groupName" . }}
+  location: {{ .Values.region }}
+  {{- include "vm.tags" . | nindent 2 }}
+---
+apiVersion: network.azure.com/v1api20240301
+kind: VirtualNetwork
+metadata:
+  {{- include "vm.meta" . | nindent 2 }}
+spec:
+  owner:
+    name: {{ $n }}
+  location: {{ .Values.region }}
+  addressSpace:
+    addressPrefixes:
+      - 10.0.0.0/24
+  {{- include "vm.tags" . | nindent 2 }}
+---
+apiVersion: network.azure.com/v1api20240301
+kind: VirtualNetworksSubnet
+metadata:
+  {{- include "vm.meta" . | nindent 2 }}
+spec:
+  owner:
+    name: {{ $n }}
+  addressPrefix: 10.0.0.0/26
+---
+# Azure refuses everything arriving from the internet that no rule admits, so the only way in is the rule below.
+apiVersion: network.azure.com/v1api20240301
+kind: NetworkSecurityGroup
+metadata:
+  {{- include "vm.meta" . | nindent 2 }}
+spec:
+  owner:
+    name: {{ $n }}
+  location: {{ .Values.region }}
+  {{- include "vm.tags" . | nindent 2 }}
+---
+apiVersion: network.azure.com/v1api20240301
+kind: NetworkSecurityGroupsSecurityRule
+metadata:
+  {{- include "vm.meta" . | nindent 2 }}
+spec:
+  owner:
+    name: {{ $n }}
+  description: SSH from the range named in the composition
+  priority: 100
+  direction: Inbound
+  access: Allow
+  protocol: Tcp
+  sourceAddressPrefix: {{ $cidr | quote }}
+  sourcePortRange: "*"
+  destinationAddressPrefix: "*"
+  destinationPortRange: "22"
+---
+apiVersion: network.azure.com/v1api20240301
+kind: PublicIPAddress
+metadata:
+  {{- include "vm.meta" . | nindent 2 }}
+spec:
+  owner:
+    name: {{ $n }}
+  location: {{ .Values.region }}
+  sku:
+    name: Standard
+  publicIPAllocationMethod: Static
+  publicIPAddressVersion: IPv4
+  {{- include "vm.tags" . | nindent 2 }}
+---
+apiVersion: network.azure.com/v1api20240301
+kind: NetworkInterface
+metadata:
+  {{- include "vm.meta" . | nindent 2 }}
+spec:
+  owner:
+    name: {{ $n }}
+  location: {{ .Values.region }}
+  networkSecurityGroup:
+    reference:
+      group: network.azure.com
+      kind: NetworkSecurityGroup
+      name: {{ $n }}
+  ipConfigurations:
+    - name: primary
+      primary: true
+      privateIPAllocationMethod: Dynamic
+      subnet:
+        reference:
+          group: network.azure.com
+          kind: VirtualNetworksSubnet
+          name: {{ $n }}
+      publicIPAddress:
+        reference:
+          group: network.azure.com
+          kind: PublicIPAddress
+          name: {{ $n }}
+  {{- include "vm.tags" . | nindent 2 }}

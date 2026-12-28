@@ -17,8 +17,8 @@ with Krateo.
 These charts are written by hand. Each gives a person something they can use from one short form, and creates every Azure
 resource it needs.
 
-- [`azure-virtual-machine`](blueprints/outcomes/virtual-machine): a Linux machine to log in to over SSH (alpha, not yet
-  proven on Azure).
+- [`azure-virtual-machine`](blueprints/outcomes/virtual-machine): a Linux machine to log in to over SSH (alpha; tested once
+  on Azure).
 
 The rest of this page describes the generated charts, one per Azure resource.
 

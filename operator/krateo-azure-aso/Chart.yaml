@@ -31,4 +31,8 @@ dependencies:
     version: "2.21.1"
     repository: https://raw.githubusercontent.com/Azure/azure-service-operator/main/v2/charts
 annotations:
+  krateo.io/kind: operator
+  krateo.io/display-name: Azure operator
+  krateo.io/manages: azure
+  krateo.io/provides-component: azure-service-operator
   krateoSupportedVersion: "2.7.0"

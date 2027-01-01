@@ -1,0 +1,74 @@
+name: finish-index
+
+# Finishes the index part of a release that broke off, for example after a server error from GitHub.
+# It takes the packages which that release run already built and pushed to GHCR, and hands them to the publisher again.
+# Nothing is built here. Packages that are already stored with the same bytes are left alone.
+#
+# The publisher is pinned to a newer commit than the one release-oci 3.20.0 calls: this one tries a single package again
+# instead of starting over. Once release-oci calls it too, "Re-run failed jobs" does the same and this file can go.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Id of the release run that broke off"
+        required: true
+      version:
+        description: "Its version, the tag it ran for (e.g. 0.1.7)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: The run is this repository's release of that version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run_id }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "::error::run_id must be a number"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version must look like 0.1.7"; exit 1; }
+          got="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN}" --jq '[.path, .event, .head_branch, .head_sha, .status] | join(" ")')"
+          sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${VERSION}" --jq .sha)"
+          want=".github/workflows/release.yaml push ${VERSION} ${sha} completed"
+          [ "$got" = "$want" ] || { echo "::error::run ${RUN} is '${got}', expected '${want}'"; exit 1; }
+      - name: Take the packages that run built
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-oci-index-blueprints
+          path: dist
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Every package has that version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          all=(dist/*.tgz)
+          [ "${#all[@]}" -gt 0 ] || { echo "::error::no packages"; exit 1; }
+          for f in "${all[@]}"; do [[ "$f" == *"-${VERSION}.tgz" ]] || { echo "::error::${f} is not ${VERSION}"; exit 1; }; done
+          echo "${#all[@]} packages"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-oci-index-blueprints
+          path: dist/*.tgz
+          if-no-files-found: error
+
+  publish-index:
+    needs: packages
+    uses: krateo-blueprints/charts/.github/workflows/publish-chart.yaml@c7760fdb41194111ab3672fcf07e525321a5fa7d # main 2026-12-31
+    with:
+      source_repo: ${{ github.repository }}
+      git_tag: ${{ inputs.version }}
+      channel: blueprints
+      artifact: release-oci-index-blueprints
+    secrets:
+      PUBLISH_TOKEN: ${{ secrets.PACKAGES_TOKEN }}

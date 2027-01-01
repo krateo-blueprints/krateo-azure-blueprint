@@ -24,6 +24,7 @@
         },
         "azureClientID": {
           "type": "string",
+          "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f\u2028\u2029\ufeff]*$",
           "description": "Client (application) ID of the operator's identity."
         },
         "useWorkloadIdentityAuth": {
@@ -40,6 +41,7 @@
         },
         "crdPattern": {
           "type": "string",
+          "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f\u2028\u2029\ufeff]*$",
           "description": "Semicolon-delimited CRD globs to install. EMPTY INSTALLS NOTHING on a fresh install; use '*' for all 293 or scope to the groups you need."
         },
         "azureTargetNamespaces": {
